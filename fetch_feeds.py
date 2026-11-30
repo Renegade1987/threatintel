@@ -509,8 +509,12 @@ run("news_fin", "Notizie Banking & Insurance", lambda: news_multi([
      "Google News (banche e assicurazioni)", "it"),
     (["https://news.google.com/rss/search?q=Italy+bank+OR+insurance+ransomware+OR+cyberattack+OR+breach&hl=en&gl=IT&ceid=IT:en"],
      "Google News (Italy banking EN)", "en")]), [])
+run("news_rep", "Phishing e frodi online (Italia)", lambda: news_multi([
+    (["https://news.google.com/rss/search?q=phishing+OR+typosquatting+OR+%22sito+falso%22+OR+%22dominio+fasullo%22+Italia&hl=it&gl=IT&ceid=IT:it"],
+     "Google News (phishing Italia)", "it"),
+    (["https://news.google.com/rss/search?q=%22CERT-AgID%22+phishing+OR+campagna+OR+malware&hl=it&gl=IT&ceid=IT:it"],
+     "Google News (CERT-AgID)", "it")]), [])
 run("galaxy", "MISP Galaxy", galaxy, {})
-
 for n in ("news_it", "news_en", "bulletins", "advisories", "news_fin"):
     data[n].sort(key=lambda x: x.get("date", ""), reverse=True)
 
