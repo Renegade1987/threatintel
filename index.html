@@ -392,17 +392,6 @@ function repInit(){
   $("#rq").onkeydown=e=>{if(e.key==="Enter")go()};
   hibpAll().then(a=>{const o=$("#rit");if(o)o.innerHTML=breachTbl(a.filter(b=>/\.it$/i.test(b.Domain||"")).sort((x,y)=>(y.BreachDate||"").localeCompare(x.BreachDate||"")))}).catch(e=>{const o=$("#rit");if(o)o.innerHTML='<span class="bad">Elenco HIBP non raggiungibile: '+esc(e.message)+'</span>'});
 }
-fetch(location.pathname+"?x="+Date.now()).then(r=>r.text()).then(t=>{const L=t.split("\n"),n=NNN;console.log(L.slice(n-4,n+3).map((x,i)=>(n-3+i)+": "+x.slice(0,140)).join("\n"))})
- rep(){return `<div class="card"><h3>Typosquatting · domini simili ai tuoi brand</h3>
-  <div class="tools"><input id="rd" class="inp" placeholder="Dominio da monitorare (es. azienda.it)"><button class="act" id="radd">Aggiungi</button></div>
-  <div id="rlist" style="margin-bottom:10px"></div><div id="rprog" style="color:var(--m);font-size:12px;margin-bottom:8px"></div><div id="rout"></div>
-  <div class="warn">Domini registrati non significa malevoli: molte varianti sono difensive o parcheggiate. L'elenco è salvato solo nel tuo browser. Non aprire i domini sospetti dalla rete aziendale.</div></div>
-  <div class="card"><h3>Credenziali esposte · ricerca per dominio o email</h3>
-  <div class="tools"><input id="rq" class="inp" placeholder="dominio (es. azienda.it) oppure email"><button class="act" id="rbtn">Cerca</button></div>
-  <div id="rres"></div>
-  <div class="warn">Dominio: elenco pubblico dei breach HIBP. Email: servizio XposedOrNot, l'indirizzo viene inviato a un terzo. Cerca solo indirizzi tuoi o aziendali.</div></div>
-  <div class="card"><h3>Breach con dominio .it (HIBP)</h3><div id="rit">Caricamento…</div></div>
-  <div class="card"><h3>Phishing e frodi online in Italia</h3>${newsList(D.news_rep||[])}</div>`}
 /* ---------- VISTE ---------- */
 const V={
  ov(){const k=[["Vittime IT (leak site)",D.it_victims.length,"var(--r)"],["CVE monitorate",D.cves.length,"var(--o)"],["C2 attivi",D.c2.filter(x=>x.status==="online").length,"var(--a)"],["Notizie",D.news_it.length+D.news_en.length,"var(--g)"]];
@@ -445,6 +434,16 @@ const V={
   <div class="card"><h3>Notizie banking e insurance</h3>${newsList(D.news_fin||[])}</div>
   <div class="card"><h3>Contesto mondiale (${fw.length})</h3>${tbl(["Vittima","Gang","Paese","Data"],fw.slice(0,30).map(v=>vrow(v,[esc(v.victim),gl(v.group),esc(v.country),fd(v.date)])))}</div>
   <div class="card"><h3>Settori presenti nei dati italiani</h3>${sect.map(s=>`<span class="tag">${esc(s[0])} · ${s[1]}</span>`).join("")||"<i>nessuno</i>"}</div>`},
+   rep(){return `<div class="card"><h3>Typosquatting · domini simili ai tuoi brand</h3>
+  <div class="tools"><input id="rd" class="inp" placeholder="Dominio da monitorare (es. azienda.it)"><button class="act" id="radd">Aggiungi</button></div>
+  <div id="rlist" style="margin-bottom:10px"></div><div id="rprog" style="color:var(--m);font-size:12px;margin-bottom:8px"></div><div id="rout"></div>
+  <div class="warn">Domini registrati non significa malevoli: molte varianti sono difensive o parcheggiate. L'elenco è salvato solo nel tuo browser. Non aprire i domini sospetti dalla rete aziendale.</div></div>
+  <div class="card"><h3>Credenziali esposte · ricerca per dominio o email</h3>
+  <div class="tools"><input id="rq" class="inp" placeholder="dominio (es. azienda.it) oppure email"><button class="act" id="rbtn">Cerca</button></div>
+  <div id="rres"></div>
+  <div class="warn">Dominio: elenco pubblico dei breach HIBP. Email: servizio XposedOrNot, l'indirizzo viene inviato a un terzo. Cerca solo indirizzi tuoi o aziendali.</div></div>
+  <div class="card"><h3>Breach con dominio .it (HIBP)</h3><div id="rit">Caricamento…</div></div>
+  <div class="card"><h3>Phishing e frodi online in Italia</h3>${newsList(D.news_rep||[])}</div>`}
  bull(){const q=($("#bq")?$("#bq").value:"").toLowerCase();
   const f=D.bulletins.filter(b=>!q||((b.title||"")+" "+(b.summary||"")+" "+(b.source||"")).toLowerCase().includes(q));
   return `<div class="card"><h3>Bollettini e alert di CSIRT Italia e ACN</h3>
