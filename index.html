@@ -392,7 +392,7 @@ function repInit(){
   $("#rq").onkeydown=e=>{if(e.key==="Enter")go()};
   hibpAll().then(a=>{const o=$("#rit");if(o)o.innerHTML=breachTbl(a.filter(b=>/\.it$/i.test(b.Domain||"")).sort((x,y)=>(y.BreachDate||"").localeCompare(x.BreachDate||"")))}).catch(e=>{const o=$("#rit");if(o)o.innerHTML='<span class="bad">Elenco HIBP non raggiungibile: '+esc(e.message)+'</span>'});
 }
-
+fetch(location.pathname+"?x="+Date.now()).then(r=>r.text()).then(t=>{const L=t.split("\n"),n=NNN;console.log(L.slice(n-4,n+3).map((x,i)=>(n-3+i)+": "+x.slice(0,140)).join("\n"))})
  rep(){return `<div class="card"><h3>Typosquatting · domini simili ai tuoi brand</h3>
   <div class="tools"><input id="rd" class="inp" placeholder="Dominio da monitorare (es. azienda.it)"><button class="act" id="radd">Aggiungi</button></div>
   <div id="rlist" style="margin-bottom:10px"></div><div id="rprog" style="color:var(--m);font-size:12px;margin-bottom:8px"></div><div id="rout"></div>
