@@ -63,7 +63,7 @@ const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&
 const safeUrl=u=>/^https?:\/\//i.test(u||"")?esc(u):"";
 const fd=s=>{const d=new Date(s);return isNaN(d)?esc(s||""):d.toLocaleString("it-IT",{dateStyle:"short",timeStyle:"short"})};
 let D=null,tab="ov";
-const TABS=[["ov","Overview"],["it","🇮🇹 Landscape Italia"],["kev","CVE critiche"],["c2","Botnet C2"],["news","Notizie"],["ioc","IOC"],["fin","🏦 Banking & Insurance"],["bull","🏛 Bollettini istituzionali"],["feeds","Feed"],["search","Ricerca"]];
+const TABS=[["ov","Overview"],["it","🇮🇹 Landscape Italia"],["kev","CVE critiche"],["c2","Botnet C2"],["news","Notizie"],["ioc","IOC"],["fin","🏦 Banking & Insurance"],["rep","🛡 External Reputation"],["bull","🏛 Bollettini istituzionali"],["feeds","Feed"],["search","Ricerca"]];
 $("#nav").innerHTML=TABS.map(t=>`<button data-t="${t[0]}">${t[1]}</button>`).join("");
 $("#nav").onclick=e=>{if(e.target.dataset.t){tab=e.target.dataset.t;render()}};
 $("#q").oninput=()=>{if($("#q").value.trim().length>1){tab="search"}render()};
@@ -83,7 +83,7 @@ async function load(){
     const r=await fetch("data.json?_="+Date.now(),{cache:"no-store"});
     if(!r.ok)throw new Error("HTTP "+r.status);
     D=await r.json();
-    ["it_victims","world_victims","kev","c2","news_it","news_en","bulletins","news_fin","vuln_alerts","cves","status","world","italy"].forEach(k=>{if(!Array.isArray(D[k]))D[k]=[]});
+    ["it_victims","world_victims","kev","c2","news_it","news_en","bulletins","news_fin","news_rep","vuln_alerts","cves","status","world","italy"].forEach(k=>{if(!Array.isArray(D[k]))D[k]=[]});
     if(!D.cves.length)D.cves=D.kev.map(k=>({cve:k.cve,desc:k.name,cvss:null,sev:"",published:"",vendor:k.vendor,product:k.product,ransomware:k.ransomware,added:k.added,kev:true,epss:null,mentions:[],sources:["CISA KEV"]}));
     D.cves.forEach(c=>{if(!Array.isArray(c.sources))c.sources=[];if(!Array.isArray(c.mentions))c.mentions=[]});
     if(!D.mitre||typeof D.mitre!=="object")D.mitre={};
@@ -91,7 +91,7 @@ async function load(){
     D.it_victims.forEach((v,i)=>v.id="i"+i);D.world_victims.forEach((v,i)=>v.id="w"+i);
     $("#upd").textContent="Dati aggiornati: "+fd(D.generated);
   }catch(e){$("#upd").innerHTML='<span class="bad">data.json non raggiungibile ('+esc(e.message)+')</span>'}
-  if(!$("#modal").classList.contains("show")&&tab!=="bull"&&tab!=="kev")render();
+  if(!$("#modal").classList.contains("show")&&tab!=="bull"&&tab!=="kev"&&tab!=="rep")render();
 }
 function tbl(h,rows){return `<table><thead><tr>${h.map(x=>`<th>${x}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table>`}
 function newsList(a){return a.map(n=>`<div class="news"><a href="${safeUrl(n.link)||"#"}" target="_blank" rel="noopener noreferrer">${esc(n.title)}</a><br><small>${esc(n.source)} · ${fd(n.date)}</small><br><small>${esc(n.summary)}</small></div>`).join("")||"<i>Nessun dato</i>"}
@@ -302,6 +302,110 @@ document.addEventListener("click",e=>{
   const cv=e.target.closest("[data-cve]");if(cv&&!e.target.closest("a"))return showCve(cv.dataset.cve);
 });
 document.addEventListener("keydown",e=>{if(e.key==="Escape")closeM()});
+/* ---------- EXTERNAL REPUTATION ---------- */
+const REPK="ren87_rep_domains";
+const repGet=()=>{try{return JSON.parse(localStorage.getItem(REPK)||"[]")}catch(e){return[]}};
+const repSet=a=>localStorage.setItem(REPK,JSON.stringify(a));
+const cleanDom=s=>(s||"").trim().toLowerCase().replace(/^https?:\/\//,"").replace(/^www\./,"").split(/[\/?#]/)[0];
+const ROWS=["qwertyuiop","asdfghjkl","zxcvbnm"];
+const adjK=ch=>{const o=[];ROWS.forEach(r=>{const i=r.indexOf(ch);if(i>=0){if(i>0)o.push(r[i-1]);if(i<r.length-1)o.push(r[i+1])}});return o};
+const HOMO={o:["0"],l:["1","i"],i:["1","l"],e:["3"],a:["4"],s:["5"],m:["rn"],w:["vv"],d:["cl"]};
+function permute(dom){
+  const p=dom.split(".");if(p.length<2)return[];
+  const tld=p.pop(),name=p.join("."),out=new Set();
+  const add=(n,t)=>{t=t||tld;const d=n+"."+t;if(d!==dom&&/^[a-z0-9][a-z0-9.-]*[a-z0-9]$/.test(n))out.add(d)};
+  for(let i=0;i<name.length;i++){
+    add(name.slice(0,i)+name.slice(i+1));
+    add(name.slice(0,i)+name[i]+name.slice(i));
+    if(i<name.length-1)add(name.slice(0,i)+name[i+1]+name[i]+name.slice(i+2));
+    adjK(name[i]).forEach(c=>add(name.slice(0,i)+c+name.slice(i+1)));
+    (HOMO[name[i]]||[]).forEach(c=>add(name.slice(0,i)+c+name.slice(i+1)));
+    if(i>0&&name[i]!=="."&&name[i-1]!==".")add(name.slice(0,i)+"-"+name.slice(i));
+  }
+  ["com","net","org","eu","info","biz","online","shop","xyz","co","it.com"].forEach(t=>{if(t!==tld)add(name,t)});
+  ["login","secure","support","online","web","assistenza","clienti"].forEach(k=>{add(name+"-"+k);add(name+k)});
+  return [...out].slice(0,200);
+}
+async function doh(name,type){
+  const r=await fetch("https://cloudflare-dns.com/dns-query?name="+encodeURIComponent(name)+"&type="+type,{headers:{accept:"application/dns-json"}});
+  if(!r.ok)throw new Error("DoH HTTP "+r.status);
+  return r.json();
+}
+async function scanDomain(dom,onRow,onProg){
+  const list=permute(dom),total=list.length;let done=0,found=0;
+  const worker=async()=>{
+    while(list.length){
+      const d=list.shift();
+      try{
+        const a=await doh(d,"A");
+        if(a.Status===0){
+          const ips=(a.Answer||[]).filter(x=>x.type===1).map(x=>x.data);
+          let mx=false;
+          try{const m=await doh(d,"MX");mx=(m.Answer||[]).some(x=>x.type===15)}catch(e){}
+          found++;onRow({d,ips,mx});
+        }
+      }catch(e){}
+      done++;onProg(done,found,total);
+    }
+  };
+  await Promise.all([1,2,3,4,5,6].map(worker));
+}
+let HIBP=null;
+async function hibpAll(){
+  if(HIBP)return HIBP;
+  const r=await fetch("https://haveibeenpwned.com/api/v3/breaches");
+  if(!r.ok)throw new Error("HIBP HTTP "+r.status);
+  HIBP=await r.json();return HIBP;
+}
+const breachTbl=a=>a.length?tbl(["Breach","Dominio","Data","Account","Dati esposti"],a.map(b=>`<tr><td><b>${esc(b.Title||b.Name)}</b></td><td>${esc(b.Domain)}</td><td>${esc(b.BreachDate)}</td><td>${Number(b.PwnCount||0).toLocaleString("it-IT")}</td><td>${(b.DataClasses||[]).slice(0,6).map(x=>`<span class="tag">${esc(x)}</span>`).join("")}</td></tr>`)):"<i>Nessun risultato.</i>";
+async function domainCheck(d){
+  const all=await hibpAll(),k=d.split(".")[0];
+  const m=all.filter(b=>{const bd=(b.Domain||"").toLowerCase();return bd===d||bd.endsWith("."+d)||(k.length>=4&&((b.Name||"")+" "+(b.Title||"")).toLowerCase().includes(k))});
+  return `<p>Breach pubblici che riguardano il servizio <b>${esc(d)}</b>: ${m.length}</p>${breachTbl(m)}<small style="color:var(--m)">Non indica se account dei tuoi dipendenti compaiono in breach di servizi terzi.</small>`;
+}
+async function emailCheck(e){
+  const r=await fetch("https://api.xposedornot.com/v1/check-email/"+encodeURIComponent(e));
+  if(r.status===404)return "<span class='ok'>Nessuna violazione trovata per questo indirizzo (fonte XposedOrNot).</span>";
+  if(!r.ok)throw new Error("HTTP "+r.status);
+  const j=await r.json(),b=[].concat(...(j.breaches||[]));
+  return b.length?`<p class="bad">Indirizzo presente in ${b.length} violazioni:</p>${b.map(x=>`<span class="tag">${esc(x)}</span>`).join("")}`:"<span class='ok'>Nessuna violazione trovata.</span>";
+}
+function repInit(){
+  const showList=()=>{const el=$("#rlist");if(el)el.innerHTML=repGet().map(d=>`<span class="tag">${esc(d)} <a class="lnk" data-scan="${esc(d)}">scansiona</a> <a class="lnk" data-del="${esc(d)}">✕</a></span>`).join(" ")||"<i>Nessun dominio in elenco.</i>"};
+  showList();
+  $("#radd").onclick=()=>{const d=cleanDom($("#rd").value);if(!/^[a-z0-9.-]+\.[a-z]{2,}$/.test(d))return;const a=repGet();if(!a.includes(d)){a.push(d);repSet(a)}$("#rd").value="";showList()};
+  $("#rlist").onclick=e=>{const s=e.target.closest("[data-scan]"),x=e.target.closest("[data-del]");
+    if(x){repSet(repGet().filter(d=>d!==x.dataset.del));showList()}else if(s)runScan(s.dataset.scan)};
+  async function runScan(dom){
+    const rows=[];
+    const paint=()=>{const o=$("#rout");if(o)o.innerHTML=rows.length?tbl(["Dominio simile","IP","Email (MX)","Verifica"],rows.map(r=>`<tr><td><b>${esc(r.d)}</b></td><td>${esc(r.ips.join(", "))||"n/d"}</td><td>${r.mx?'<span class="bad">sì</span>':"no"}</td><td><a href="https://www.virustotal.com/gui/domain/${esc(r.d)}" target="_blank" rel="noopener noreferrer">VirusTotal ↗</a></td></tr>`)):""};
+    await scanDomain(dom,r=>{rows.push(r);paint()},(d,f,t)=>{const p=$("#rprog");if(p)p.textContent=`${dom}: controllate ${d}/${t} varianti · registrate ${f}`});
+    paint();
+  }
+  const go=async()=>{
+    const q=$("#rq").value.trim().toLowerCase(),out=$("#rres");if(!q)return;
+    out.innerHTML="Ricerca in corso…";
+    try{out.innerHTML=q.includes("@")?await emailCheck(q):await domainCheck(cleanDom(q))}
+    catch(e){out.innerHTML='<span class="bad">Errore: '+esc(e.message)+'</span>'}
+  };
+  $("#rbtn").onclick=go;
+  $("#rq").onkeydown=e=>{if(e.key==="Enter")go()};
+  hibpAll().then(a=>{const o=$("#rit");if(o)o.innerHTML=breachTbl(a.filter(b=>/\.it$/i.test(b.Domain||"")).sort((x,y)=>(y.BreachDate||"").localeCompare(x.BreachDate||"")))}).catch(e=>{const o=$("#rit");if(o)o.innerHTML='<span class="bad">Elenco HIBP non raggiungibile: '+esc(e.message)+'</span>'});
+}
+B5. Vista e collegamento. Cerca la riga bull(){const q= e incolla sopra questo blocco, che termina con la virgola:
+
+javascript
+
+ rep(){return `<div class="card"><h3>Typosquatting · domini simili ai tuoi brand</h3>
+  <div class="tools"><input id="rd" class="inp" placeholder="Dominio da monitorare (es. azienda.it)"><button class="act" id="radd">Aggiungi</button></div>
+  <div id="rlist" style="margin-bottom:10px"></div><div id="rprog" style="color:var(--m);font-size:12px;margin-bottom:8px"></div><div id="rout"></div>
+  <div class="warn">Domini registrati non significa malevoli: molte varianti sono difensive o parcheggiate. L'elenco è salvato solo nel tuo browser. Non aprire i domini sospetti dalla rete aziendale.</div></div>
+  <div class="card"><h3>Credenziali esposte · ricerca per dominio o email</h3>
+  <div class="tools"><input id="rq" class="inp" placeholder="dominio (es. azienda.it) oppure email"><button class="act" id="rbtn">Cerca</button></div>
+  <div id="rres"></div>
+  <div class="warn">Dominio: elenco pubblico dei breach HIBP. Email: servizio XposedOrNot, l'indirizzo viene inviato a un terzo. Cerca solo indirizzi tuoi o aziendali.</div></div>
+  <div class="card"><h3>Breach con dominio .it (HIBP)</h3><div id="rit">Caricamento…</div></div>
+  <div class="card"><h3>Phishing e frodi online in Italia</h3>${newsList(D.news_rep||[])}</div>`}
 /* ---------- VISTE ---------- */
 const V={
  ov(){const k=[["Vittime IT (leak site)",D.it_victims.length,"var(--r)"],["CVE monitorate",D.cves.length,"var(--o)"],["C2 attivi",D.c2.filter(x=>x.status==="online").length,"var(--a)"],["Notizie",D.news_it.length+D.news_en.length,"var(--g)"]];
@@ -378,6 +482,7 @@ function render(){
   $("#main").innerHTML=V[tab]();
   if(tab==="ov")startMap();
   if(tab==="bull")keepFocus("bq",render);
+  if(tab==="rep")repInit();
   if(tab==="kev"){keepFocus("cq",render);const s=$("#cs");if(s)s.onchange=render;
     const b=$("#ccsv");if(b)b.onclick=()=>dl("cve.csv",[["cve","cvss","epss","prodotto","fonti","descrizione"],...D.cves.map(c=>[c.cve,c.cvss,c.epss,(c.vendor+" "+c.product).trim(),c.sources.join("|"),c.desc])])}
   if(tab==="it"){const draw=()=>{const g=$("#gf").value;
