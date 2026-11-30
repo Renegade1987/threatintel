@@ -443,7 +443,7 @@ const V={
   <div id="rres"></div>
   <div class="warn">Dominio: elenco pubblico dei breach HIBP. Email: servizio XposedOrNot, l'indirizzo viene inviato a un terzo. Cerca solo indirizzi tuoi o aziendali.</div></div>
   <div class="card"><h3>Breach con dominio .it (HIBP)</h3><div id="rit">Caricamento…</div></div>
-  <div class="card"><h3>Phishing e frodi online in Italia</h3>${newsList(D.news_rep||[])}</div>`}
+  <div class="card"><h3>Phishing e frodi online in Italia</h3>${newsList(D.news_rep||[])}</div>`},
  bull(){const q=($("#bq")?$("#bq").value:"").toLowerCase();
   const f=D.bulletins.filter(b=>!q||((b.title||"")+" "+(b.summary||"")+" "+(b.source||"")).toLowerCase().includes(q));
   return `<div class="card"><h3>Bollettini e alert di CSIRT Italia e ACN</h3>
