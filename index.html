@@ -360,7 +360,7 @@ async function scanDomain(dom,onRow,onProg){
       done++;onProg(done,found,total);
     }
   };
-  await Promise.all([1,2,3].map(worker)));
+  await Promise.all([1,2,3].map(worker));
 }
 let HIBP=null;
 async function hibpAll(){
