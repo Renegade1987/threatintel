@@ -326,10 +326,22 @@ function permute(dom){
   ["login","secure","support","online","web","assistenza","clienti"].forEach(k=>{add(name+"-"+k);add(name+k)});
   return [...out].slice(0,200);
 }
+const DOHS=["https://dns.google/resolve","https://cloudflare-dns.com/dns-query"];
+let dohFail=0;
 async function doh(name,type){
-  const r=await fetch("https://cloudflare-dns.com/dns-query?name="+encodeURIComponent(name)+"&type="+type,{headers:{accept:"application/dns-json"}});
-  if(!r.ok)throw new Error("DoH HTTP "+r.status);
-  return r.json();
+  let last=null;
+  for(let t=0;t<2;t++){
+    for(const base of DOHS){
+      try{
+        const r=await fetch(base+"?name="+encodeURIComponent(name)+"&type="+type,{headers:{accept:"application/dns-json"}});
+        if(r.ok)return await r.json();
+        last=new Error("DoH HTTP "+r.status+" ("+base.split("/")[2]+")");
+      }catch(e){last=e}
+    }
+    await new Promise(res=>setTimeout(res,300));
+  }
+  dohFail++;
+  throw last;
 }
 async function scanDomain(dom,onRow,onProg){
   const list=permute(dom),total=list.length;let done=0,found=0;
@@ -348,7 +360,7 @@ async function scanDomain(dom,onRow,onProg){
       done++;onProg(done,found,total);
     }
   };
-  await Promise.all([1,2,3,4,5,6].map(worker));
+  await Promise.all([1,2,3].map(worker)));
 }
 let HIBP=null;
 async function hibpAll(){
